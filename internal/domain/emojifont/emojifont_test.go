@@ -127,3 +127,12 @@ func TestSelectEmojiFontPrefersColorCOLRv0OverMonochrome(test *testing.T) {
 		})
 	}
 }
+
+func TestInstallHintNeverSuggestsAHiddenBitmapFont(test *testing.T) {
+	if strings.Contains(strings.ToLower(emojifont.InstallHint), "noto") {
+		test.Errorf("InstallHint = %q, but Noto Color Emoji is hidden from LINE", emojifont.InstallHint)
+	}
+	if !strings.Contains(emojifont.InstallHint, "Twemoji") {
+		test.Errorf("InstallHint = %q, want a font LINE can use", emojifont.InstallHint)
+	}
+}

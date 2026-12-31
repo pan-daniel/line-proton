@@ -69,7 +69,7 @@ func (fixture hookFixture) build(test *testing.T, events journal, logger *slog.L
 		Refresher:    fixture.refresher.build(test, fixture.refresherWork),
 		Fonts:        fontProvisionerFor(fixture.prefixWork, fixture.systemRegistry(), fixedFontLibrary{located: []string{"/fonts/cjk.ttc"}}),
 		FontView:     fontView,
-		Emoji:        application.NewEmojiProvisioner(target, registry, fontView, "install symbola", logger),
+		Emoji:        application.NewEmojiProvisioner(target, registry, fontView, emojifont.InstallHint, logger),
 		Wine:         recordingWine{journal: events},
 		Installation: installation,
 		Announcer:    announcedSteps{journal: events},
