@@ -58,14 +58,15 @@ func isFile(path string) bool {
 }
 
 type Proton struct {
-	command Command
-	prefix  string
-	runner  string
-	output  io.Writer
+	command        Command
+	prefix         string
+	runner         string
+	fontConfigFile string
+	output         io.Writer
 }
 
-func NewProton(command Command, prefix, runnerDirectory string, output io.Writer) Proton {
-	return Proton{command: command, prefix: prefix, runner: runnerDirectory, output: output}
+func NewProton(command Command, prefix, runnerDirectory, fontConfigFile string, output io.Writer) Proton {
+	return Proton{command: command, prefix: prefix, runner: runnerDirectory, fontConfigFile: fontConfigFile, output: output}
 }
 
 func (proton Proton) Run(ctx context.Context, executable string, arguments ...string) error {
@@ -77,11 +78,16 @@ func (proton Proton) Run(ctx context.Context, executable string, arguments ...st
 }
 
 func (proton Proton) environment() []string {
-	return []string{
+	variables := []string{
 		"WINEPREFIX=" + proton.prefix,
 		"GAMEID=umu-default",
 		"PROTONPATH=" + proton.runner,
+		"QT_QPA_PLATFORM=windows:fontengine=directwrite",
 		"PROTON_ENABLE_WAYLAND=0",
 		"PROTON_FSR4_UPGRADE=0",
 	}
+	if proton.fontConfigFile != "" {
+		variables = append(variables, "FONTCONFIG_FILE="+proton.fontConfigFile)
+	}
+	return variables
 }

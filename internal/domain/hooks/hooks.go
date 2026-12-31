@@ -47,10 +47,20 @@ const (
 	RunLINE
 	WaitUntilRunnerIdle
 	EnsureFonts
+	EnsureFontView
+	EnsureEmoji
 )
 
 func (step Step) String() string {
-	return [...]string{"refreshing Proton-LINE", "signing prefix", "running LINE", "waiting for Proton-LINE to go idle", "ensuring fonts"}[step]
+	return [...]string{
+		"refreshing Proton-LINE",
+		"signing prefix",
+		"running LINE",
+		"waiting for Proton-LINE to go idle",
+		"ensuring fonts",
+		"ensuring font view",
+		"ensuring the emoji font",
+	}[step]
 }
 
 type Locking int
@@ -93,14 +103,14 @@ func (phase Phase) String() string {
 func Phases(moment Moment) ([]Phase, error) {
 	switch moment {
 	case BeforeLaunch:
-		return []Phase{phaseOf(SkipWhenBusy, SignPrefix)}, nil
+		return []Phase{phaseOf(SkipWhenBusy, EnsureFontView, SignPrefix)}, nil
 	case AfterLaunch:
-		return []Phase{phaseOf(WaitWhenBusy, WaitUntilRunnerIdle, SignPrefix, RefreshRunner, EnsureFonts)}, nil
+		return []Phase{phaseOf(WaitWhenBusy, WaitUntilRunnerIdle, SignPrefix, RefreshRunner, EnsureFonts, EnsureEmoji)}, nil
 	case ManualSign:
 		return []Phase{phaseOf(WaitWhenBusy, SignPrefix)}, nil
 	case StandaloneLaunch:
 		return []Phase{
-			phaseOf(WaitWhenBusy, RefreshRunner, SignPrefix),
+			phaseOf(WaitWhenBusy, EnsureFontView, RefreshRunner, SignPrefix, EnsureEmoji),
 			phaseOf(Unlocked, RunLINE, WaitUntilRunnerIdle),
 			phaseOf(SkipWhenBusy, SignPrefix),
 		}, nil

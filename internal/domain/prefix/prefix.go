@@ -117,6 +117,7 @@ type FontInstaller interface {
 
 type RegistryReader interface {
 	ReadSystemRegistry() (string, error)
+	ReadUserRegistry() (string, error)
 }
 
 type Signable interface {

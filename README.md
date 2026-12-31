@@ -49,7 +49,7 @@ Voice and video calls haven't been tried yet.
 - Builds `Proton-LINE`, a copy of your Proton with every Windows DLL signed, so whatever Proton copies into the prefix is already signed.
 - Signs the prefix's system DLLs and checks them again around every launch.
 - After LINE closes, rebuilds `Proton-LINE` if your Proton got updated.
-- Maps Windows fonts to Noto so the text is actually readable.
+- Maps Windows fonts to Noto so the text is actually readable, hides bitmap color emoji fonts (`CBDT`/`CBLC`, which Wine GDI rejects and Qt 6 GDI crashes on) in a LINE-only `fontconfig.conf`, installs a `COLRv0`/`CPAL` vector color emoji font (such as `Twemoji Mozilla` bundled with Firefox, synthesizing composite base outlines when empty), fixes Wine's `dwrite.dll` color-glyph enumerator inside `Proton-LINE` for Qt 6.6's DirectWrite renderer, maps `Segoe UI Emoji` to it, and runs LINE with `QT_QPA_PLATFORM=windows:fontengine=directwrite` so emoji render in full color.
 
 ## Commands
 

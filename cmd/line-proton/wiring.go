@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/pan-daniel/line-proton/internal/application"
+	"github.com/pan-daniel/line-proton/internal/domain/emojifont"
 	"github.com/pan-daniel/line-proton/internal/domain/fonts"
 	"github.com/pan-daniel/line-proton/internal/domain/hooks"
 	"github.com/pan-daniel/line-proton/internal/domain/install"
@@ -24,6 +25,7 @@ import (
 	"github.com/pan-daniel/line-proton/internal/infrastructure/faugus"
 	"github.com/pan-daniel/line-proton/internal/infrastructure/filesystem"
 	"github.com/pan-daniel/line-proton/internal/infrastructure/fontlib"
+	"github.com/pan-daniel/line-proton/internal/infrastructure/fontview"
 	"github.com/pan-daniel/line-proton/internal/infrastructure/host"
 	"github.com/pan-daniel/line-proton/internal/infrastructure/icon"
 	"github.com/pan-daniel/line-proton/internal/infrastructure/linecdn"
@@ -114,7 +116,11 @@ func (built adapters) lineRunnerDirectory() string {
 }
 
 func (built adapters) wine() umu.Proton {
-	return umu.NewProton(built.umuCommand, built.installation.Prefix(), built.lineRunnerDirectory(), console.NewLogWriter(built.logger))
+	return umu.NewProton(built.umuCommand, built.installation.Prefix(), built.lineRunnerDirectory(), built.fontView().ConfigFile(), console.NewLogWriter(built.logger))
+}
+
+func (built adapters) fontView() fontview.View {
+	return fontview.New(built.environment.dataDirectory, built.environment.cacheDirectory, fontlib.StandardDirectories(built.environment.home), fontview.StandardExtraEmojiDirectories(), "/etc/fonts/conf.d")
 }
 
 func (built adapters) prefixFiles() prefixfs.Prefix {
@@ -164,6 +170,12 @@ func (built adapters) fontProvisioner() application.FontProvisioner {
 	return application.NewFontProvisioner(built.fontLibrary(), built.prefixFiles(), importer, built.fontPlan(), fontHint)
 }
 
+func (built adapters) emojiProvisioner() application.EmojiProvisioner {
+	emojiHint := emojifont.InstallHint(fontlib.DistributionIdentifiers("/etc/os-release"))
+	importer := registry.NewImporter(built.installation.Prefix(), built.wine())
+	return application.NewEmojiProvisioner(built.prefixFiles(), importer, built.fontView(), emojiHint, built.logger)
+}
+
 func (built adapters) hookRunner() application.HookRunner {
 	return application.NewHookRunner(application.HookRunnerDependencies{
 		Lock:         built.lock(),
@@ -171,6 +183,8 @@ func (built adapters) hookRunner() application.HookRunner {
 		PrefixSigner: built.prefixSigner(),
 		Refresher:    built.refresher(),
 		Fonts:        built.fontProvisioner(),
+		FontView:     built.fontView(),
+		Emoji:        built.emojiProvisioner(),
 		Wine:         built.wine(),
 		Installation: built.installation,
 		Announcer:    console.NewAnnouncer(built.logger),
@@ -194,7 +208,7 @@ func (built adapters) desktopApplications() desktop.Applications {
 }
 
 func (built adapters) launcherEntries() application.LauncherEntries {
-	return application.NewLauncherEntries(iconExtractor{}, built.iconPath(), built.faugusLibrary(), built.desktopApplications(), built.installation, built.logger)
+	return application.NewLauncherEntries(iconExtractor{}, built.iconPath(), built.fontView().ConfigFile(), built.faugusLibrary(), built.desktopApplications(), built.installation, built.logger)
 }
 
 func (built adapters) installerVerifier() (linecdn.Verifier, error) {
@@ -215,9 +229,11 @@ func (built adapters) setup() (application.Setup, error) {
 	return application.NewSetup(application.SetupDependencies{
 		Installation:  built.installation,
 		Store:         config.New(built.environment.configFile),
+		FontView:      built.fontView(),
 		Refresher:     built.refresher(),
 		Creator:       built.prefixCreator(),
 		Fonts:         built.fontProvisioner(),
+		Emoji:         built.emojiProvisioner(),
 		PrefixSigner:  built.prefixSigner(),
 		LineInstaller: lineInstaller,
 		Entries:       built.launcherEntries(),
@@ -231,7 +247,9 @@ func (built adapters) doctor() application.Doctor {
 		Umu:               umuLocatorFor(built.environment),
 		Runners:           built.catalog(),
 		Prefix:            built.prefixFiles(),
+		Registry:          built.prefixFiles(),
 		Fonts:             built.fontLibrary(),
+		FontView:          built.fontView(),
 		Certificate:       built.certificateStore(),
 		Faugus:            built.faugusLibrary(),
 		Desktop:           built.desktopApplications(),
@@ -245,9 +263,11 @@ func (built adapters) uninstaller() application.Uninstaller {
 		built.launcherEntries(),
 		application.NewLineRunnerRemoval(built.catalog()),
 		built.certificateStore(),
+		built.fontView(),
 		file{path: built.iconPath()},
 		config.New(built.environment.configFile),
 		filesystem.NewDirectoryContents(built.environment.stateDirectory, lockFileName),
+		directory{path: built.environment.cacheDirectory},
 		directory{path: built.environment.stagingDirectory()},
 	}
 	return application.NewUninstaller(removables, built.prefixFiles(), built.lock(), built.runnerActivity(), built.installation, built.environment.home)

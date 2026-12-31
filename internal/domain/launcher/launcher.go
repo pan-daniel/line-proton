@@ -11,25 +11,39 @@ import (
 const (
 	GameID          = "line"
 	Title           = "LINE"
-	launchArguments = "PROTON_ENABLE_WAYLAND=0 PROTON_FSR4_UPGRADE=0"
+	launchArguments = "QT_QPA_PLATFORM=windows:fontengine=directwrite PROTON_ENABLE_WAYLAND=0 PROTON_FSR4_UPGRADE=0"
 )
 
 type FaugusGame struct {
 	fields map[string]string
 }
 
-func NewFaugusGame(installation install.Installation, icon string) FaugusGame {
+func NewFaugusGame(installation install.Installation, icon, fontConfigFile string) FaugusGame {
 	return FaugusGame{fields: map[string]string{
 		"gameid":           GameID,
 		"title":            Title,
 		"path":             installation.LauncherExecutable(),
 		"prefix":           installation.Prefix(),
-		"launch_arguments": launchArguments,
+		"launch_arguments": LaunchArguments(fontConfigFile),
 		"runner":           runner.LineRunnerName,
 		"icon":             icon,
 		"pre_launch":       HookCommand(installation.Executable(), "pre"),
 		"post_launch":      HookCommand(installation.Executable(), "post"),
 	}}
+}
+
+func LaunchArguments(fontConfigFile string) string {
+	if fontConfigFile == "" {
+		return launchArguments
+	}
+	return "FONTCONFIG_FILE=" + environmentValue(fontConfigFile) + " " + launchArguments
+}
+
+func environmentValue(text string) string {
+	if strings.ContainsAny(text, " \t\n'\"\\$`") {
+		return ShellQuote(text)
+	}
+	return text
 }
 
 func (game FaugusGame) Fields() map[string]string {

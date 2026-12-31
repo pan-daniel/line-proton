@@ -60,6 +60,9 @@ func buildCopy(source, staged string) error {
 	if err := filesystem.CloneTree(source, staged); err != nil {
 		return err
 	}
+	if _, err := PatchDWriteColorEnumFile(dwriteBinaryPath(staged)); err != nil {
+		return err
+	}
 	manifest := filepath.Join(staged, runner.ToolManifestName)
 	if err := os.RemoveAll(manifest); err != nil {
 		return err

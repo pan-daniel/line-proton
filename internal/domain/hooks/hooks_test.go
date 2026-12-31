@@ -25,16 +25,16 @@ func described(test *testing.T, moment hooks.Moment) []string {
 func TestPhasesPerMoment(test *testing.T) {
 	examples := map[hooks.Moment][]string{
 		hooks.BeforeLaunch: {
-			"skip when busy: signing prefix",
+			"skip when busy: ensuring font view, signing prefix",
 		},
 		hooks.AfterLaunch: {
-			"wait when busy: waiting for Proton-LINE to go idle, signing prefix, refreshing Proton-LINE, ensuring fonts",
+			"wait when busy: waiting for Proton-LINE to go idle, signing prefix, refreshing Proton-LINE, ensuring fonts, ensuring the emoji font",
 		},
 		hooks.ManualSign: {
 			"wait when busy: signing prefix",
 		},
 		hooks.StandaloneLaunch: {
-			"wait when busy: refreshing Proton-LINE, signing prefix",
+			"wait when busy: ensuring font view, refreshing Proton-LINE, signing prefix, ensuring the emoji font",
 			"unlocked: running LINE, waiting for Proton-LINE to go idle",
 			"skip when busy: signing prefix",
 		},
@@ -56,7 +56,7 @@ func TestPhaseStepsAreACopy(test *testing.T) {
 	phase := phases[0]
 	steps := phase.Steps()
 	steps[0] = hooks.RunLINE
-	if phase.Steps()[0] != hooks.SignPrefix {
+	if phase.Steps()[0] != hooks.EnsureFontView {
 		test.Error("phase was mutated through Steps()")
 	}
 }

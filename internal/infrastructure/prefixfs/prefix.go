@@ -88,6 +88,11 @@ func (winePrefix Prefix) ReadSystemRegistry() (string, error) {
 	return string(content), err
 }
 
+func (winePrefix Prefix) ReadUserRegistry() (string, error) {
+	content, err := os.ReadFile(filepath.Join(winePrefix.directory, "user.reg"))
+	return string(content), err
+}
+
 func (winePrefix Prefix) Exists(relativePath string) bool {
 	_, err := os.Lstat(filepath.Join(winePrefix.directory, relativePath))
 	return err == nil

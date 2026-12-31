@@ -3,6 +3,7 @@ package application
 import (
 	"errors"
 
+	"github.com/pan-daniel/line-proton/internal/domain/emojifont"
 	"github.com/pan-daniel/line-proton/internal/domain/fonts"
 	"github.com/pan-daniel/line-proton/internal/domain/health"
 	"github.com/pan-daniel/line-proton/internal/domain/install"
@@ -16,7 +17,9 @@ type DoctorDependencies struct {
 	Umu               UmuLocator
 	Runners           runner.Catalog
 	Prefix            prefix.Survey
+	Registry          prefix.RegistryReader
 	Fonts             fonts.Library
+	FontView          FontView
 	Certificate       CertificateStore
 	Faugus            launcher.Faugus
 	Desktop           launcher.Desktop
@@ -30,7 +33,9 @@ type Doctor struct {
 	umu               UmuLocator
 	runners           runner.Catalog
 	prefix            prefix.Survey
+	registry          prefix.RegistryReader
 	fonts             fonts.Library
+	fontView          FontView
 	certificate       CertificateStore
 	faugus            launcher.Faugus
 	desktop           launcher.Desktop
@@ -45,7 +50,9 @@ func NewDoctor(dependencies DoctorDependencies) Doctor {
 		umu:               dependencies.Umu,
 		runners:           dependencies.Runners,
 		prefix:            dependencies.Prefix,
+		registry:          dependencies.Registry,
 		fonts:             dependencies.Fonts,
+		fontView:          dependencies.FontView,
 		certificate:       dependencies.Certificate,
 		faugus:            dependencies.Faugus,
 		desktop:           dependencies.Desktop,
@@ -61,6 +68,8 @@ func (doctor Doctor) Examine() health.Report {
 		doctor.certificateCheck(),
 		doctor.prefixCheck(),
 		doctor.fontCheck(),
+		doctor.fontViewCheck(),
+		doctor.emojiCheck(),
 		doctor.faugusCheck(),
 		doctor.desktopCheck(),
 	)
@@ -125,6 +134,46 @@ func (doctor Doctor) fontCheck() health.Check {
 	return health.Passed("fonts", doctor.fontPlan.Variant().Family())
 }
 
+func (doctor Doctor) fontViewCheck() health.Check {
+	if doctor.fontView == nil {
+		return health.Passed("font view", "not configured")
+	}
+	if !doctor.fontView.Current() {
+		return health.Failed("font view", "out of date; run `line-proton setup`")
+	}
+	emoji := doctor.fontView.EmojiFont()
+	if emoji.Color() {
+		return health.Passed("font view", "color emoji via "+emoji.Family()+" (DirectWrite); bitmap color fonts hidden from Wine GDI")
+	}
+	if emoji.Family() == "" {
+		return health.Passed("font view", "bitmap color fonts hidden (no emoji font installed)")
+	}
+	return health.Passed("font view", "bitmap color fonts hidden; monochrome emoji fallback "+emoji.Family())
+}
+
+func (doctor Doctor) emojiCheck() health.Check {
+	if doctor.registry == nil {
+		return health.Passed("emoji", "not checked")
+	}
+	userRegistry, userErr := doctor.registry.ReadUserRegistry()
+	systemRegistry, systemErr := doctor.registry.ReadSystemRegistry()
+	if err := errors.Join(userErr, systemErr); err != nil {
+		return health.Failed("emoji", "could not read prefix registry: "+err.Error())
+	}
+	family := doctor.emojiFamily()
+	if !emojifont.AppliedIn(userRegistry, systemRegistry, family) {
+		return health.Failed("emoji", "font not registered in the prefix; run `line-proton setup`")
+	}
+	return health.Passed("emoji", "font registered in the prefix")
+}
+
+func (doctor Doctor) emojiFamily() string {
+	if doctor.fontView == nil {
+		return ""
+	}
+	return doctor.fontView.EmojiFont().Family()
+}
+
 func (doctor Doctor) faugusCheck() health.Check {
 	if !doctor.installation.Launcher().UsesFaugus() {
 		return health.Passed("faugus", "not used")
@@ -149,6 +198,9 @@ func (doctor Doctor) hookCheck(fields map[string]string) health.Check {
 	}
 	if !launcher.HooksPointTo(fields, running) {
 		return health.Failed("faugus", "hooks run another binary than "+running+"; run `line-proton setup`")
+	}
+	if doctor.fontView != nil && fields["launch_arguments"] != launcher.LaunchArguments(doctor.fontView.ConfigFile()) {
+		return health.Failed("faugus", "launch arguments out of date; run `line-proton setup`")
 	}
 	return health.Passed("faugus", "LINE entry with hooks into "+running)
 }

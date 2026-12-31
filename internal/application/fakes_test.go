@@ -4,6 +4,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/pan-daniel/line-proton/internal/domain/emojifont"
 	"github.com/pan-daniel/line-proton/internal/domain/prefix"
 	"github.com/pan-daniel/line-proton/internal/domain/signing"
 )
@@ -93,6 +94,7 @@ func (directory fakePrefixDirectory) Remove() error {
 
 type fakeFontTarget struct {
 	systemRegistry string
+	userRegistry   string
 	journal        journal
 }
 
@@ -102,6 +104,35 @@ func (target fakeFontTarget) AddFonts([]string) error {
 
 func (target fakeFontTarget) ReadSystemRegistry() (string, error) {
 	return target.systemRegistry, nil
+}
+
+func (target fakeFontTarget) ReadUserRegistry() (string, error) {
+	return target.userRegistry, nil
+}
+
+type fakeFontView struct {
+	current     bool
+	configFile  string
+	emojiFont   emojifont.Font
+	ensureError error
+	journal     journal
+}
+
+func (view fakeFontView) Ensure() error {
+	_ = view.journal.add("ensure font view")
+	return view.ensureError
+}
+
+func (view fakeFontView) Current() bool {
+	return view.current
+}
+
+func (view fakeFontView) ConfigFile() string {
+	return view.configFile
+}
+
+func (view fakeFontView) EmojiFont() emojifont.Font {
+	return view.emojiFont
 }
 
 type fakeProtonLock struct {

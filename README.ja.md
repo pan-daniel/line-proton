@@ -49,7 +49,7 @@ Arch Linux、KDE Plasma(Wayland)、Faugus + Proton-CachyOS で確認しました
 - 使っている Proton をコピーし、Windows の DLL をすべて署名した `Proton-LINE` を作ります。そのため、Proton がプレフィックスにコピーする DLL は最初から署名済みです。
 - プレフィックスのシステム DLL に署名し、起動の前後に毎回チェックし直します。
 - Proton が更新されていたら、LINE を閉じたあとに `Proton-LINE` を作り直します。
-- Windows のフォントを Noto に置き換えて、文字をきちんと読めるようにします。
+- Windows のフォントを Noto に置き換えて読みやすくし、LINE 専用の `fontconfig.conf` でビットマップ形式のカラー絵文字フォント(`CBDT`/`CBLC`)を除外しつつ、`COLRv0`/`CPAL` 形式のベクターカラー絵文字フォント(Firefox 同梱の `Twemoji Mozilla` や `Segoe UI Emoji` など、ベース輪郭が空の場合は合成)を導入し、`Proton-LINE` 内の `dwrite.dll` を Qt 6.6 の DirectWrite 描画向けに補正して `QT_QPA_PLATFORM=windows:fontengine=directwrite` でフルカラー絵文字を表示できるようにします。
 
 ## コマンド
 
