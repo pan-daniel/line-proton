@@ -20,7 +20,7 @@ func game(test *testing.T) launcher.FaugusGame {
 	if err != nil {
 		test.Fatal(err)
 	}
-	return launcher.NewFaugusGame(installation, faugus.IconFile("/home/u"))
+	return launcher.NewFaugusGame(installation, faugus.IconFile("/home/u"), "/home/u/.local/share/line-proton/fontconfig.conf")
 }
 
 func library(test *testing.T, existing string) (faugus.Library, string) {

@@ -15,11 +15,13 @@ import (
 func TestEnvironmentFollowsXDGVariables(test *testing.T) {
 	test.Setenv("XDG_CONFIG_HOME", "/custom/config")
 	test.Setenv("XDG_DATA_HOME", "")
+	test.Setenv("XDG_CACHE_HOME", "/custom/cache")
 	test.Setenv("XDG_STATE_HOME", "/custom/state")
 	environment := environmentFor("/home/user")
 	expectations := map[string]string{
 		environment.configFile:            "/custom/config/line-proton/config.json",
 		environment.dataDirectory:         "/home/user/.local/share/line-proton",
+		environment.cacheDirectory:        "/custom/cache/line-proton",
 		environment.stagingDirectory():    "/home/user/.local/share/Steam/.line-proton-staging",
 		environment.stateDirectory:        "/custom/state/line-proton",
 		environment.runnersDirectory:      "/home/user/.local/share/Steam/compatibilitytools.d",
@@ -40,6 +42,7 @@ func isolatedEnvironment(test *testing.T) environment {
 	test.Setenv("HOME", home)
 	test.Setenv("XDG_CONFIG_HOME", "")
 	test.Setenv("XDG_DATA_HOME", "")
+	test.Setenv("XDG_CACHE_HOME", "")
 	test.Setenv("XDG_STATE_HOME", "")
 	return environmentFor(home)
 }

@@ -43,6 +43,7 @@ func TestPlainUninstallKeepsTheStandaloneDefaultPrefix(test *testing.T) {
 	chats := writtenFile(test, installation.LauncherExecutable())
 	key := writtenFile(test, filepath.Join(environment.dataDirectory, "key.pem"))
 	icon := writtenFile(test, filepath.Join(environment.dataDirectory, "line.png"))
+	fontConfig := writtenFile(test, filepath.Join(environment.dataDirectory, "fontconfig.conf"))
 	hookLog := writtenFile(test, filepath.Join(environment.stateDirectory, "hooks.log"))
 	staged := writtenFile(test, filepath.Join(environment.stagingDirectory(), "Proton-LINE", "version"))
 	if err := newAdapters(environment, installation, slog.New(slog.DiscardHandler)).uninstaller().Uninstall(false); err != nil {
@@ -54,7 +55,7 @@ func TestPlainUninstallKeepsTheStandaloneDefaultPrefix(test *testing.T) {
 	if _, err := os.Stat(filepath.Join(environment.stateDirectory, "lock")); err != nil {
 		test.Errorf("the lock file other runs may hold was deleted: %v", err)
 	}
-	for _, removed := range []string{key, icon, hookLog, staged} {
+	for _, removed := range []string{key, icon, fontConfig, hookLog, staged} {
 		test.Run(filepath.Base(removed), func(test *testing.T) {
 			if _, err := os.Stat(removed); !os.IsNotExist(err) {
 				test.Errorf("%s survived uninstall: %v", removed, err)

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/pan-daniel/line-proton/internal/application"
+	"github.com/pan-daniel/line-proton/internal/domain/emojifont"
 	"github.com/pan-daniel/line-proton/internal/domain/fonts"
 	"github.com/pan-daniel/line-proton/internal/domain/hooks"
 	"github.com/pan-daniel/line-proton/internal/domain/install"
@@ -58,12 +59,17 @@ func (fixture hookFixture) build(test *testing.T, events journal, logger *slog.L
 	}
 	inventory := newFakeInventory(fixture.prefixWork, prefix.NewSystemFile("/p/a.dll", prefix.RegularFile, noon))
 	prefixSigner := prefixSignerFor(inventory, nil, fixture.prefixWork, logger)
+	fontView := fakeFontView{current: true, configFile: "/data/fontconfig.conf", emojiFont: emojifont.Color("Twemoji Mozilla", "/usr/lib/firefox/fonts/TwemojiMozilla.ttf"), journal: fixture.prefixWork}
+	target := fakeFontTarget{systemRegistry: fixture.systemRegistry(), userRegistry: emojiUserRegistry(), journal: fixture.prefixWork}
+	registry := recordingRegistry{journal: fixture.prefixWork}
 	return application.NewHookRunner(application.HookRunnerDependencies{
 		Lock:         fakeLock{busy: fixture.lockBusy, journal: events},
 		Waiter:       application.NewIdleWaiter(activityAnswering(fixture.idleAnswers...), time.Second),
 		PrefixSigner: prefixSigner,
 		Refresher:    fixture.refresher.build(test, fixture.refresherWork),
 		Fonts:        fontProvisionerFor(fixture.prefixWork, fixture.systemRegistry(), fixedFontLibrary{located: []string{"/fonts/cjk.ttc"}}),
+		FontView:     fontView,
+		Emoji:        application.NewEmojiProvisioner(target, registry, fontView, "install symbola", logger),
 		Wine:         recordingWine{journal: events},
 		Installation: installation,
 		Announcer:    announcedSteps{journal: events},
@@ -75,7 +81,7 @@ func (fixture hookFixture) systemRegistry() string {
 	if !fixture.fontsInPlace {
 		return ""
 	}
-	return systemRegistryWithJapaneseSubstitutes()
+	return emojiSystemRegistry()
 }
 
 func TestPreHookSkipsWhenSomeoneElseHoldsTheLock(test *testing.T) {
@@ -96,7 +102,7 @@ func TestStandaloneLaunchReleasesTheLockWhileLineRuns(test *testing.T) {
 		test.Fatal(err)
 	}
 	want := []string{
-		"lock", "refreshing Proton-LINE", "signing prefix", "unlock",
+		"lock", "ensuring font view", "refreshing Proton-LINE", "signing prefix", "ensuring the emoji font", "unlock",
 		"running LINE", "run /p/drive_c/users/steamuser/AppData/Local/LINE/bin/LineLauncher.exe", "waiting for Proton-LINE to go idle",
 		"lock", "signing prefix", "unlock",
 	}

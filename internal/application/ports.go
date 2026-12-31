@@ -5,6 +5,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/pan-daniel/line-proton/internal/domain/emojifont"
 	"github.com/pan-daniel/line-proton/internal/domain/fonts"
 	"github.com/pan-daniel/line-proton/internal/domain/install"
 	"github.com/pan-daniel/line-proton/internal/domain/runner"
@@ -79,4 +80,11 @@ type LauncherDetector interface {
 
 type LocaleReader interface {
 	LocaleSettings() fonts.LocaleSettings
+}
+
+type FontView interface {
+	Ensure() error
+	Current() bool
+	ConfigFile() string
+	EmojiFont() emojifont.Font
 }

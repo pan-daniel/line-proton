@@ -36,12 +36,12 @@ func TestLocateFallsBackToSystemUmuRun(test *testing.T) {
 
 func TestProtonRunsWithPrefixRunnerAndFixedEnvironment(test *testing.T) {
 	var output bytes.Buffer
-	script := `printf '%s|%s|%s|%s|%s' "$WINEPREFIX" "$PROTONPATH" "$GAMEID" "$PROTON_FSR4_UPGRADE" "$1"`
+	script := `printf '%s|%s|%s|%s|%s|%s|%s' "$WINEPREFIX" "$PROTONPATH" "$GAMEID" "$PROTON_FSR4_UPGRADE" "$QT_QPA_PLATFORM" "$FONTCONFIG_FILE" "$1"`
 	command := Command{program: "sh", leading: []string{"-c", script, "sh"}}
-	if err := NewProton(command, "/p", "/r/Proton-LINE", &output).Run(test.Context(), "LineLauncher.exe"); err != nil {
+	if err := NewProton(command, "/p", "/r/Proton-LINE", "/d/fontconfig.conf", &output).Run(test.Context(), "LineLauncher.exe"); err != nil {
 		test.Fatal(err)
 	}
-	if got := output.String(); got != "/p|/r/Proton-LINE|umu-default|0|LineLauncher.exe" {
+	if got := output.String(); got != "/p|/r/Proton-LINE|umu-default|0|windows:fontengine=directwrite|/d/fontconfig.conf|LineLauncher.exe" {
 		test.Errorf("environment = %q", got)
 	}
 }

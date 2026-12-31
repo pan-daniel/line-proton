@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/pan-daniel/line-proton/internal/application"
+	"github.com/pan-daniel/line-proton/internal/domain/emojifont"
 	"github.com/pan-daniel/line-proton/internal/domain/install"
 	"github.com/pan-daniel/line-proton/internal/domain/launcher"
 	"github.com/pan-daniel/line-proton/internal/domain/prefix"
@@ -52,14 +53,17 @@ func catalogWithLineAt(test *testing.T, lineVersion string) fakeCatalog {
 
 func healthyDependencies(test *testing.T, installation install.Installation) application.DoctorDependencies {
 	test.Helper()
+	fontView := fakeFontView{current: true, configFile: "/data/fontconfig.conf", emojiFont: emojifont.Color("Twemoji Mozilla", "/usr/lib/firefox/fonts/TwemojiMozilla.ttf"), journal: newJournal()}
 	return application.DoctorDependencies{
 		Installation:      installation,
 		Umu:               fixedUmu{description: "python3 umu-run"},
 		Runners:           catalogWithLineAt(test, "2 new"),
 		Prefix:            signedPrefix(),
+		Registry:          fakeFontTarget{systemRegistry: emojiSystemRegistry(), userRegistry: emojiUserRegistry()},
 		Fonts:             fixedFontLibrary{},
+		FontView:          fontView,
 		Certificate:       fixedCertificate(true),
-		Faugus:            fakeFaugus{fields: launcher.NewFaugusGame(installation, "/icon.png").Fields()},
+		Faugus:            fakeFaugus{fields: launcher.NewFaugusGame(installation, "/icon.png", fontView.ConfigFile()).Fields()},
 		Desktop:           fakeDesktop{journal: newJournal()},
 		RunningExecutable: runningAt("/usr/bin/line-proton"),
 		ExecutableExists:  existingPaths("/usr/bin/line-proton"),
@@ -83,12 +87,12 @@ func TestHealthyPortsGiveAHealthyReport(test *testing.T) {
 
 func TestDoctorChecksTheFaugusHooks(test *testing.T) {
 	installation := installationFor(test, install.Faugus)
-	current := launcher.NewFaugusGame(installation, "/icon.png").Fields()
+	current := launcher.NewFaugusGame(installation, "/icon.png", "/data/fontconfig.conf").Fields()
 	moved, err := installation.WithExecutable("/old/line-proton")
 	if err != nil {
 		test.Fatal(err)
 	}
-	stale := launcher.NewFaugusGame(moved, "/icon.png").Fields()
+	stale := launcher.NewFaugusGame(moved, "/icon.png", "/data/fontconfig.conf").Fields()
 	examples := []struct {
 		name    string
 		fields  map[string]string
@@ -200,6 +204,25 @@ func TestDoctorAsksForUmuAndTheCertificate(test *testing.T) {
 		test.Run(want, func(test *testing.T) {
 			if !slices.Contains(lines, want) {
 				test.Errorf("lines = %q", lines)
+			}
+		})
+	}
+}
+
+func TestDoctorReportsMissingEmojiSupport(test *testing.T) {
+	installation := installationFor(test, install.Standalone)
+	dependencies := healthyDependencies(test, installation)
+	dependencies.FontView = fakeFontView{emojiFont: emojifont.Color("Twemoji Mozilla", "/twemoji.ttf")}
+	dependencies.Registry = fakeFontTarget{}
+	lines := application.NewDoctor(dependencies).Examine().Lines()
+	expected := []string{
+		"✗ font view — out of date; run `line-proton setup`",
+		"✗ emoji — font not registered in the prefix; run `line-proton setup`",
+	}
+	for _, want := range expected {
+		test.Run(want, func(test *testing.T) {
+			if !slices.Contains(lines, want) {
+				test.Errorf("missing %q in %q", want, lines)
 			}
 		})
 	}

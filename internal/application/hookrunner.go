@@ -18,6 +18,8 @@ type HookRunnerDependencies struct {
 	PrefixSigner PrefixSigner
 	Refresher    RunnerRefresher
 	Fonts        FontProvisioner
+	FontView     FontView
+	Emoji        EmojiProvisioner
 	Wine         Wine
 	Installation install.Installation
 	Announcer    pipeline.Announcer
@@ -30,6 +32,8 @@ type HookRunner struct {
 	prefixSigner PrefixSigner
 	refresher    RunnerRefresher
 	fonts        FontProvisioner
+	fontView     FontView
+	emoji        EmojiProvisioner
 	wine         Wine
 	installation install.Installation
 	announcer    pipeline.Announcer
@@ -43,6 +47,8 @@ func NewHookRunner(dependencies HookRunnerDependencies) HookRunner {
 		prefixSigner: dependencies.PrefixSigner,
 		refresher:    dependencies.Refresher,
 		fonts:        dependencies.Fonts,
+		fontView:     dependencies.FontView,
+		emoji:        dependencies.Emoji,
 		wine:         dependencies.Wine,
 		installation: dependencies.Installation,
 		announcer:    dependencies.Announcer,
@@ -140,8 +146,16 @@ func (hookRunner HookRunner) actionFor(step hooks.Step, moment hooks.Moment) (fu
 		return hookRunner.waitForIdle(moment), nil
 	case hooks.EnsureFonts:
 		return hookRunner.fonts.EnsureFonts, nil
+	case hooks.EnsureFontView:
+		return hookRunner.ensureFontView, nil
+	case hooks.EnsureEmoji:
+		return hookRunner.emoji.Ensure, nil
 	}
 	return nil, fmt.Errorf("%w: %d", hooks.ErrUnknownStep, int(step))
+}
+
+func (hookRunner HookRunner) ensureFontView(_ context.Context) error {
+	return hookRunner.fontView.Ensure()
 }
 
 func (hookRunner HookRunner) refreshRunner(ctx context.Context) error {

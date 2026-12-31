@@ -10,16 +10,25 @@ import (
 )
 
 type LauncherEntries struct {
-	icons        IconExtractor
-	iconPath     string
-	faugus       launcher.Faugus
-	desktop      launcher.Desktop
-	installation install.Installation
-	logger       *slog.Logger
+	icons          IconExtractor
+	iconPath       string
+	fontConfigFile string
+	faugus         launcher.Faugus
+	desktop        launcher.Desktop
+	installation   install.Installation
+	logger         *slog.Logger
 }
 
-func NewLauncherEntries(icons IconExtractor, iconPath string, faugus launcher.Faugus, desktop launcher.Desktop, installation install.Installation, logger *slog.Logger) LauncherEntries {
-	return LauncherEntries{icons: icons, iconPath: iconPath, faugus: faugus, desktop: desktop, installation: installation, logger: logger}
+func NewLauncherEntries(icons IconExtractor, iconPath, fontConfigFile string, faugus launcher.Faugus, desktop launcher.Desktop, installation install.Installation, logger *slog.Logger) LauncherEntries {
+	return LauncherEntries{
+		icons:          icons,
+		iconPath:       iconPath,
+		fontConfigFile: fontConfigFile,
+		faugus:         faugus,
+		desktop:        desktop,
+		installation:   installation,
+		logger:         logger,
+	}
 }
 
 func (entries LauncherEntries) Install(_ context.Context) error {
@@ -40,7 +49,7 @@ func (entries LauncherEntries) registerWithFaugus() error {
 	if !entries.installation.Launcher().UsesFaugus() {
 		return nil
 	}
-	if err := entries.faugus.Upsert(launcher.NewFaugusGame(entries.installation, entries.iconPath)); err != nil {
+	if err := entries.faugus.Upsert(launcher.NewFaugusGame(entries.installation, entries.iconPath, entries.fontConfigFile)); err != nil {
 		return err
 	}
 	return entries.adviseRestartIfFaugusIsOpen()

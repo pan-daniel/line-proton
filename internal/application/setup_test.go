@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/pan-daniel/line-proton/internal/application"
+	"github.com/pan-daniel/line-proton/internal/domain/emojifont"
 	"github.com/pan-daniel/line-proton/internal/domain/fonts"
 	"github.com/pan-daniel/line-proton/internal/domain/install"
 	"github.com/pan-daniel/line-proton/internal/domain/signing"
@@ -30,17 +31,38 @@ func setupWith(test *testing.T, events journal, library fixedFontLibrary, refres
 	test.Helper()
 	installation := installationFor(test, install.Standalone)
 	wine := recordingWine{journal: events}
+	fontView := fakeFontView{current: true, configFile: "/data/fontconfig.conf", emojiFont: emojifont.Color("Twemoji Mozilla", "/usr/lib/firefox/fonts/TwemojiMozilla.ttf"), journal: events}
+	target := fakeFontTarget{journal: events}
+	registry := recordingRegistry{journal: events}
 	return application.NewSetup(application.SetupDependencies{
 		Installation:  installation,
 		Store:         recordingStore{journal: events},
+		FontView:      fontView,
 		Refresher:     refresher,
 		Creator:       application.NewPrefixCreator(wine, presentFiles{}),
 		Fonts:         fontProvisionerFor(events, "", library),
+		Emoji:         application.NewEmojiProvisioner(target, registry, fontView, "install symbola", discardingLogger()),
 		PrefixSigner:  prefixSignerFor(newFakeInventory(events), nil, events, discardingLogger()),
 		LineInstaller: application.NewLineInstaller(wine, presentFiles{}, fakeInstaller{path: "/tmp/LineInst.exe", journal: events}, fixedVerifier{signer: lyCorporation()}, installation),
-		Entries:       application.NewLauncherEntries(recordingIconExtractor{journal: events}, "/icons/line.png", fakeFaugus{journal: events}, fakeDesktop{journal: events}, installation, discardingLogger()),
+		Entries:       application.NewLauncherEntries(recordingIconExtractor{journal: events}, "/icons/line.png", fontView.ConfigFile(), fakeFaugus{journal: events}, fakeDesktop{journal: events}, installation, discardingLogger()),
 		Announcer:     announcedSteps{journal: newJournal()},
 	})
+}
+
+func emojiUserRegistry() string {
+	return strings.Join([]string{
+		`[Software\\Wine\\Fonts\\Replacements] 1`,
+		`"Segoe UI Emoji"="Twemoji Mozilla"`,
+	}, "\n") + "\n"
+}
+
+func emojiSystemRegistry() string {
+	lines := []string{
+		`[Software\\Microsoft\\Windows NT\\CurrentVersion\\FontSubstitutes] 1`,
+		systemRegistryWithJapaneseSubstitutes(),
+		`"Segoe UI Emoji"="Twemoji Mozilla"`,
+	}
+	return strings.Join(lines, "\n") + "\n"
 }
 
 func lineInstallerFor(test *testing.T, events journal, present presentFiles, verifier fixedVerifier) application.LineInstaller {
@@ -131,7 +153,7 @@ func TestLauncherEntries(test *testing.T) {
 	for _, example := range examples {
 		test.Run(example.name, func(test *testing.T) {
 			events := newJournal()
-			entries := application.NewLauncherEntries(recordingIconExtractor{journal: events}, "/icons/line.png", fakeFaugus{journal: events}, fakeDesktop{journal: events}, installationFor(test, example.kind), discardingLogger())
+			entries := application.NewLauncherEntries(recordingIconExtractor{journal: events}, "/icons/line.png", "/data/fontconfig.conf", fakeFaugus{journal: events}, fakeDesktop{journal: events}, installationFor(test, example.kind), discardingLogger())
 			if err := entries.Install(test.Context()); err != nil || !slices.Equal(events.list(), example.want) {
 				test.Errorf("Install = %v, journal %q", err, events.list())
 			}
@@ -147,9 +169,11 @@ func TestSetupSavesTheConfigurationFirstAndRunsEveryStepInOrder(test *testing.T)
 	}
 	want := []string{
 		"save config",
+		"ensure font view",
 		"sign /s/unsigned.dll", "publish",
 		"run wineboot",
 		"lock pfx", "scan", "mark", "unlock pfx",
+		"add fonts", "import registry",
 		"add fonts", "import registry",
 		"fetch installer", "run /tmp/LineInst.exe", "discard /tmp/LineInst.exe",
 		"lock pfx", "scan", "mark", "unlock pfx",
