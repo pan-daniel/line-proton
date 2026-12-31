@@ -32,6 +32,7 @@ mkdir -p ~/.local/bin && curl -fsSL https://github.com/pan-daniel/line-proton/re
 - Faugus Launcher(ネイティブパッケージ版、推奨)または `umu-launcher`。Faugus の Flatpak 版には対応していません。Flatpak 版しかない場合は `umu-launcher` を入れれば、line-proton が単体で LINE を起動します。
 - `~/.local/share/Steam/compatibilitytools.d` にある Proton(Proton-CachyOS や Proton-GE など)
 - Noto Sans CJK と Noto Sans Thai
+- カラー絵文字を使う場合:ディストリビューションのパッケージ版 Firefox、または `~/.local/share/fonts` に置いた [Twemoji Mozilla](https://github.com/mozilla/twemoji-colr/releases)
 
 ## 動作確認済みの環境
 
@@ -48,8 +49,9 @@ Arch Linux、KDE Plasma(Wayland)、Faugus + Proton-CachyOS で確認しました
 - 「Microsoft Windows」という名前の自己署名証明書を作ります。証明書があなたのマシンの外に出ることはなく、どのトラストストアにも追加されません。
 - 使っている Proton をコピーし、Windows の DLL をすべて署名した `Proton-LINE` を作ります。そのため、Proton がプレフィックスにコピーする DLL は最初から署名済みです。
 - プレフィックスのシステム DLL に署名し、起動の前後に毎回チェックし直します。
-- Proton が更新されていたら、LINE を閉じたあとに `Proton-LINE` を作り直します。
-- Windows のフォントを Noto に置き換えて読みやすくし、LINE 専用の `fontconfig.conf` でビットマップ形式のカラー絵文字フォント(`CBDT`/`CBLC`)を除外しつつ、`COLRv0`/`CPAL` 形式のベクターカラー絵文字フォント(Firefox 同梱の `Twemoji Mozilla` や `Segoe UI Emoji` など、ベース輪郭が空の場合は合成)を導入し、`Proton-LINE` 内の `dwrite.dll` を Qt 6.6 の DirectWrite 描画向けに補正して `QT_QPA_PLATFORM=windows:fontengine=directwrite` でフルカラー絵文字を表示できるようにします。
+- Proton か line-proton が更新されていたら、LINE を閉じたあとに `Proton-LINE` を作り直します。
+- Windows のフォントを Noto に置き換えて、文字をきちんと読めるようにします。
+- ベクター形式の絵文字フォントで絵文字をフルカラー表示し、LINE をクラッシュさせるビットマップ形式のものは隠します。影響するのは LINE だけで、ほかのアプリは変わりません。
 
 ## コマンド
 
@@ -59,7 +61,7 @@ Arch Linux、KDE Plasma(Wayland)、Faugus + Proton-CachyOS で確認しました
 | `line-proton launch` | Faugus を使わずに LINE を起動 |
 | `line-proton doctor` | セットアップ全体をチェック |
 | `line-proton sign` | プレフィックスに署名し直す |
-| `line-proton runner build` | Proton が変わっていたら `Proton-LINE` を作り直す |
+| `line-proton runner build` | Proton か line-proton が変わっていたら `Proton-LINE` を作り直す |
 | `line-proton uninstall` | LINE 本体以外をすべて削除。`--purge` を付けると LINE とトーク履歴も削除します(line-proton が作ったプレフィックスのみ) |
 
 ## メンテナンスについて
