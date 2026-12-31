@@ -32,6 +32,7 @@ Setup does everything, then opens the LINE installer: click through it. If Noto 
 - Faugus Launcher (native package, recommended) or `umu-launcher`. The Faugus Flatpak isn't supported; with it, install `umu-launcher` and line-proton runs LINE on its own.
 - A Proton in `~/.local/share/Steam/compatibilitytools.d`, e.g. Proton-CachyOS or Proton-GE
 - Noto Sans CJK and Noto Sans Thai
+- For color emoji: Firefox from your distribution's packages, or [Twemoji Mozilla](https://github.com/mozilla/twemoji-colr/releases) in `~/.local/share/fonts`
 
 ## What's been tested
 
@@ -48,8 +49,9 @@ Voice and video calls haven't been tried yet.
 - Creates a self-signed certificate named "Microsoft Windows". It stays on your machine and is never added to any trust store.
 - Builds `Proton-LINE`, a copy of your Proton with every Windows DLL signed, so whatever Proton copies into the prefix is already signed.
 - Signs the prefix's system DLLs and checks them again around every launch.
-- After LINE closes, rebuilds `Proton-LINE` if your Proton got updated.
-- Maps Windows fonts to Noto so the text is actually readable, hides bitmap color emoji fonts (`CBDT`/`CBLC`, which Wine GDI rejects and Qt 6 GDI crashes on) in a LINE-only `fontconfig.conf`, installs a `COLRv0`/`CPAL` vector color emoji font (such as `Twemoji Mozilla` bundled with Firefox, synthesizing composite base outlines when empty), fixes Wine's `dwrite.dll` color-glyph enumerator inside `Proton-LINE` for Qt 6.6's DirectWrite renderer, maps `Segoe UI Emoji` to it, and runs LINE with `QT_QPA_PLATFORM=windows:fontengine=directwrite` so emoji render in full color.
+- After LINE closes, rebuilds `Proton-LINE` if your Proton or line-proton got updated.
+- Maps Windows fonts to Noto so the text is actually readable.
+- Shows emoji in full color with a vector emoji font, and hides the bitmap ones that crash LINE. Only LINE is affected, not your other apps.
 
 ## Commands
 
@@ -59,7 +61,7 @@ Voice and video calls haven't been tried yet.
 | `line-proton launch` | Start LINE without Faugus |
 | `line-proton doctor` | Check every part of the setup |
 | `line-proton sign` | Re-sign the prefix |
-| `line-proton runner build` | Rebuild `Proton-LINE` if your Proton changed |
+| `line-proton runner build` | Rebuild `Proton-LINE` if your Proton or line-proton changed |
 | `line-proton uninstall` | Remove everything except LINE itself; `--purge` also deletes LINE and your chats (only from a prefix line-proton set up) |
 
 ## Maintenance
