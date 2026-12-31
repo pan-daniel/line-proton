@@ -23,6 +23,7 @@ const (
 var browserColorEmojiDirectories = []string{
 	"/usr/lib/firefox/fonts",
 	"/usr/lib64/firefox/fonts",
+	"/usr/lib/firefox-esr/fonts",
 	"/usr/lib/firefox-developer-edition/fonts",
 	"/usr/lib/librewolf/fonts",
 	"/usr/lib/waterfox/fonts",

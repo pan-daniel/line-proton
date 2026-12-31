@@ -41,7 +41,7 @@ func setupWith(test *testing.T, events journal, library fixedFontLibrary, refres
 		Refresher:     refresher,
 		Creator:       application.NewPrefixCreator(wine, presentFiles{}),
 		Fonts:         fontProvisionerFor(events, "", library),
-		Emoji:         application.NewEmojiProvisioner(target, registry, fontView, "install symbola", discardingLogger()),
+		Emoji:         application.NewEmojiProvisioner(target, registry, fontView, emojifont.InstallHint, discardingLogger()),
 		PrefixSigner:  prefixSignerFor(newFakeInventory(events), nil, events, discardingLogger()),
 		LineInstaller: application.NewLineInstaller(wine, presentFiles{}, fakeInstaller{path: "/tmp/LineInst.exe", journal: events}, fixedVerifier{signer: lyCorporation()}, installation),
 		Entries:       application.NewLauncherEntries(recordingIconExtractor{journal: events}, "/icons/line.png", fontView.ConfigFile(), fakeFaugus{journal: events}, fakeDesktop{journal: events}, installation, discardingLogger()),

@@ -171,9 +171,8 @@ func (built adapters) fontProvisioner() application.FontProvisioner {
 }
 
 func (built adapters) emojiProvisioner() application.EmojiProvisioner {
-	emojiHint := emojifont.InstallHint(fontlib.DistributionIdentifiers("/etc/os-release"))
 	importer := registry.NewImporter(built.installation.Prefix(), built.wine())
-	return application.NewEmojiProvisioner(built.prefixFiles(), importer, built.fontView(), emojiHint, built.logger)
+	return application.NewEmojiProvisioner(built.prefixFiles(), importer, built.fontView(), emojifont.InstallHint, built.logger)
 }
 
 func (built adapters) hookRunner() application.HookRunner {

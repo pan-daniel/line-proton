@@ -8,6 +8,8 @@ import (
 	"github.com/pan-daniel/line-proton/internal/domain/winreg"
 )
 
+const InstallHint = "install Firefox from your distribution's packages, or put Twemoji.Mozilla.ttf from https://github.com/mozilla/twemoji-colr/releases in ~/.local/share/fonts"
+
 const (
 	fontReplacementsKey = `HKEY_CURRENT_USER\Software\Wine\Fonts\Replacements`
 	fontSubstitutesKey  = `HKEY_LOCAL_MACHINE\Software\Microsoft\Windows NT\CurrentVersion\FontSubstitutes`
@@ -105,34 +107,6 @@ func matchFamilyFragment(candidates []Font, fragment string) (Font, bool) {
 		return Font{}, false
 	}
 	return candidates[index], true
-}
-
-type emojiHint struct {
-	families []string
-	command  string
-}
-
-var emojiHints = []emojiHint{
-	{families: []string{"arch"}, command: "sudo pacman -S noto-fonts-emoji"},
-	{families: []string{"debian", "ubuntu"}, command: "sudo apt install fonts-noto-color-emoji"},
-	{families: []string{"fedora", "rhel"}, command: "sudo dnf install google-noto-emoji-color-fonts"},
-	{families: []string{"opensuse", "suse"}, command: "sudo zypper install google-noto-coloremoji-fonts"},
-}
-
-func InstallHint(identifiers []string) string {
-	index := slices.IndexFunc(emojiHints, func(candidate emojiHint) bool {
-		return candidate.matches(identifiers)
-	})
-	if index < 0 {
-		return "install a COLRv0 color emoji font such as Twemoji Mozilla (bundled with Firefox)"
-	}
-	return emojiHints[index].command
-}
-
-func (candidate emojiHint) matches(identifiers []string) bool {
-	return slices.ContainsFunc(identifiers, func(identifier string) bool {
-		return slices.Contains(candidate.families, identifier)
-	})
 }
 
 func Patch(emoji Font) winreg.Patch {
