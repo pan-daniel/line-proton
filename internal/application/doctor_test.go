@@ -47,7 +47,7 @@ func catalogWithLineAt(test *testing.T, lineVersion string) fakeCatalog {
 	test.Helper()
 	return fakeCatalog{runners: map[string]runner.Runner{
 		"Proton-CachyOS Latest": runnerNamed(test, "Proton-CachyOS Latest", "2 new"),
-		runner.LineRunnerName:   runnerNamed(test, runner.LineRunnerName, lineVersion),
+		runner.LineRunnerName:   currentLineRunner(test, lineVersion),
 	}, journal: newJournal()}
 }
 
@@ -142,6 +142,29 @@ func TestDoctorShowsTheSourceAndProtonLineVersions(test *testing.T) {
 		test.Run(example.name, func(test *testing.T) {
 			dependencies := healthyDependencies(test, installation)
 			dependencies.Runners = catalogWithLineAt(test, example.lineVersion)
+			if got := checkLine(application.NewDoctor(dependencies).Examine().Lines(), "Proton-LINE"); got != example.want {
+				test.Errorf("runner line = %q, want %q", got, example.want)
+			}
+		})
+	}
+}
+
+func TestDoctorShowsHowProtonLineWasBuilt(test *testing.T) {
+	installation := installationFor(test, install.Standalone)
+	examples := []struct {
+		name  string
+		build runner.Build
+		want  string
+	}{
+		{"built by an earlier line-proton", runner.ParseBuild(""), "✗ Proton-LINE — built by another line-proton version: Proton-LINE 2 new vs Proton-CachyOS Latest 2 new; run `line-proton runner build`"},
+		{"dwrite.dll left unpatched", runner.CurrentBuild(false), "✓ Proton-LINE — Proton-LINE 2 new matches Proton-CachyOS Latest 2 new; its dwrite.dll could not be patched, so emoji may lack color"},
+	}
+	for _, example := range examples {
+		test.Run(example.name, func(test *testing.T) {
+			dependencies := healthyDependencies(test, installation)
+			catalog := catalogWithLineAt(test, "2 new")
+			catalog.runners[runner.LineRunnerName] = catalog.runners[runner.LineRunnerName].BuiltAs(example.build)
+			dependencies.Runners = catalog
 			if got := checkLine(application.NewDoctor(dependencies).Examine().Lines(), "Proton-LINE"); got != example.want {
 				test.Errorf("runner line = %q, want %q", got, example.want)
 			}

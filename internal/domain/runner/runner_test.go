@@ -78,6 +78,8 @@ func TestNewRejectsPathLikeNames(test *testing.T) {
 
 func TestAssess(test *testing.T) {
 	source := runner.Present(mustRunner(test, "Proton-CachyOS Latest", "2 new"))
+	current := mustRunner(test, runner.LineRunnerName, "2 new").BuiltAs(runner.CurrentBuild(false))
+	earlier := mustRunner(test, runner.LineRunnerName, "2 new").BuiltAs(runner.ParseBuild("0 color-emoji"))
 	examples := []struct {
 		name   string
 		line   runner.Installed
@@ -86,13 +88,42 @@ func TestAssess(test *testing.T) {
 	}{
 		{"missing line runner", runner.Absent(), source, runner.NeedsBuild},
 		{"older line runner", runner.Present(mustRunner(test, runner.LineRunnerName, "1 old")), source, runner.Outdated},
-		{"same version", runner.Present(mustRunner(test, runner.LineRunnerName, "2 new")), source, runner.Current},
+		{"same version and build", runner.Present(current), source, runner.Current},
+		{"same version without a build record", runner.Present(mustRunner(test, runner.LineRunnerName, "2 new")), source, runner.BuiltDifferently},
+		{"same version from another build revision", runner.Present(earlier), source, runner.BuiltDifferently},
 		{"source gone", runner.Present(mustRunner(test, runner.LineRunnerName, "1 old")), runner.Absent(), runner.SourceMissing},
 	}
 	for _, example := range examples {
 		test.Run(example.name, func(test *testing.T) {
 			if got := runner.Assess(example.line, example.source); got != example.want {
 				test.Errorf("Assess = %v, want %v", got, example.want)
+			}
+		})
+	}
+}
+
+func TestOnlyStaleRunnersRequireABuild(test *testing.T) {
+	examples := map[runner.Freshness]bool{
+		runner.NeedsBuild:       true,
+		runner.Outdated:         true,
+		runner.BuiltDifferently: true,
+		runner.Current:          false,
+		runner.SourceMissing:    false,
+	}
+	for freshness, want := range examples {
+		test.Run(freshness.String(), func(test *testing.T) {
+			if got := freshness.RequiresBuild(); got != want {
+				test.Errorf("RequiresBuild = %v, want %v", got, want)
+			}
+		})
+	}
+}
+
+func TestBuildSurvivesBeingWrittenAndParsed(test *testing.T) {
+	for _, build := range []runner.Build{runner.CurrentBuild(true), runner.CurrentBuild(false)} {
+		test.Run(build.String(), func(test *testing.T) {
+			if got := runner.ParseBuild(build.String() + "\n"); got != build {
+				test.Errorf("ParseBuild = %v, want %v", got, build)
 			}
 		})
 	}

@@ -93,7 +93,15 @@ func (doctor Doctor) runnerCheck() health.Check {
 	if freshness != runner.Current {
 		return health.Failed("Proton-LINE", freshness.String()+": "+doctor.versionComparison(line, " vs ", source)+"; run `line-proton runner build`")
 	}
-	return health.Passed("Proton-LINE", doctor.versionComparison(line, " matches ", source))
+	return health.Passed("Proton-LINE", doctor.versionComparison(line, " matches ", source)+colorEmojiCaveat(line))
+}
+
+func colorEmojiCaveat(line runner.Installed) string {
+	found, _ := line.Runner()
+	if found.Build().ColorEmoji() {
+		return ""
+	}
+	return "; its dwrite.dll could not be patched, so emoji may lack color"
 }
 
 func (doctor Doctor) versionComparison(line runner.Installed, relation string, source runner.Installed) string {

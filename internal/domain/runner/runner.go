@@ -60,6 +60,7 @@ func (version Version) build() int64 {
 type Runner struct {
 	name    string
 	version Version
+	build   Build
 }
 
 func New(name string, version Version) (Runner, error) {
@@ -75,6 +76,14 @@ func (runner Runner) Name() string {
 
 func (runner Runner) Version() Version {
 	return runner.version
+}
+
+func (runner Runner) Build() Build {
+	return runner.build
+}
+
+func (runner Runner) BuiltAs(build Build) Runner {
+	return Runner{name: runner.name, version: runner.version, build: build}
 }
 
 func (runner Runner) IsLineRunner() bool {
@@ -130,6 +139,7 @@ type Freshness int
 const (
 	NeedsBuild Freshness = iota
 	Outdated
+	BuiltDifferently
 	Current
 	SourceMissing
 )
@@ -144,15 +154,18 @@ func Assess(line, source Installed) Freshness {
 	if !line.runner.version.Equal(source.runner.version) {
 		return Outdated
 	}
+	if !line.runner.build.isCurrent() {
+		return BuiltDifferently
+	}
 	return Current
 }
 
 func (freshness Freshness) RequiresBuild() bool {
-	return freshness == NeedsBuild || freshness == Outdated
+	return freshness == NeedsBuild || freshness == Outdated || freshness == BuiltDifferently
 }
 
 func (freshness Freshness) String() string {
-	return [...]string{"needs build", "outdated", "current", "source missing"}[freshness]
+	return [...]string{"needs build", "outdated", "built by another line-proton version", "current", "source missing"}[freshness]
 }
 
 func IsSignedBinary(relativePath string) bool {

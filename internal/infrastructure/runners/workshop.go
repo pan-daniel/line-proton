@@ -32,8 +32,12 @@ func (workshop Workshop) Stage(source runner.Runner) (runner.Staging, error) {
 	if err := emptyDirectoryFor(staged); err != nil {
 		return nil, err
 	}
-	if err := buildCopy(filepath.Join(workshop.runnersDirectory, source.Name()), staged); err != nil {
+	build, err := buildCopy(filepath.Join(workshop.runnersDirectory, source.Name()), staged)
+	if err != nil {
 		return nil, errors.Join(err, os.RemoveAll(staged))
+	}
+	if !build.ColorEmoji() {
+		workshop.logger.Warn("dwrite.dll could not be patched, so emoji may lack color", "runner", source.Name())
 	}
 	return Staging{path: staged, final: filepath.Join(workshop.runnersDirectory, runner.LineRunnerName), logger: workshop.logger}, nil
 }
@@ -56,13 +60,23 @@ func emptyDirectoryFor(staged string) error {
 	return os.MkdirAll(filepath.Dir(staged), 0o700)
 }
 
-func buildCopy(source, staged string) error {
+func buildCopy(source, staged string) (runner.Build, error) {
 	if err := filesystem.CloneTree(source, staged); err != nil {
-		return err
+		return runner.Build{}, err
 	}
-	if _, err := PatchDWriteColorEnumFile(dwriteBinaryPath(staged)); err != nil {
-		return err
+	patched, err := PatchDWriteColorEnumFile(dwriteBinaryPath(staged))
+	if err != nil {
+		return runner.Build{}, err
 	}
+	build := runner.CurrentBuild(patched)
+	return build, errors.Join(writeManifest(staged), writeBuildRecord(staged, build))
+}
+
+func writeBuildRecord(staged string, build runner.Build) error {
+	return os.WriteFile(filepath.Join(staged, runner.BuildRecordName), []byte(build.String()+"\n"), 0o644)
+}
+
+func writeManifest(staged string) error {
 	manifest := filepath.Join(staged, runner.ToolManifestName)
 	if err := os.RemoveAll(manifest); err != nil {
 		return err

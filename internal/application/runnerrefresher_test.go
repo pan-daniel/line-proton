@@ -23,8 +23,14 @@ func runnerNamed(test *testing.T, name, version string) runner.Runner {
 	return built
 }
 
+func currentLineRunner(test *testing.T, version string) runner.Runner {
+	test.Helper()
+	return runnerNamed(test, runner.LineRunnerName, version).BuiltAs(runner.CurrentBuild(true))
+}
+
 type refresherFixture struct {
 	lineVersion    string
+	lineBuild      string
 	lineUnreadable error
 	sourceGone     bool
 	busy           bool
@@ -39,7 +45,7 @@ func (fixture refresherFixture) build(test *testing.T, events journal) applicati
 		runners["Proton-CachyOS Latest"] = runnerNamed(test, "Proton-CachyOS Latest", "2 new")
 	}
 	if fixture.lineVersion != "" {
-		runners[runner.LineRunnerName] = runnerNamed(test, runner.LineRunnerName, fixture.lineVersion)
+		runners[runner.LineRunnerName] = runnerNamed(test, runner.LineRunnerName, fixture.lineVersion).BuiltAs(runner.ParseBuild(fixture.lineBuild))
 	}
 	catalog := fakeCatalog{runners: runners, failures: map[string]error{runner.LineRunnerName: fixture.lineUnreadable}, journal: events}
 	workshop := fakeWorkshop{staging: fakeStaging{binaries: []string{"/s/unsigned.dll", "/s/readme.dll"}, publishError: fixture.publishError, journal: events}}
@@ -59,7 +65,8 @@ func TestRefresh(test *testing.T) {
 	}{
 		{"first build", refresherFixture{}, runner.NeedsBuild, nil, []string{"sign /s/unsigned.dll", "publish"}},
 		{"outdated runner is rebuilt signing only what needs it", refresherFixture{lineVersion: "1 old"}, runner.Outdated, nil, []string{"sign /s/unsigned.dll", "publish"}},
-		{"current runner is left alone", refresherFixture{lineVersion: "2 new"}, runner.Current, nil, []string{}},
+		{"current runner is left alone", refresherFixture{lineVersion: "2 new", lineBuild: runner.CurrentBuild(true).String()}, runner.Current, nil, []string{}},
+		{"runner from an earlier line-proton is rebuilt", refresherFixture{lineVersion: "2 new"}, runner.BuiltDifferently, nil, []string{"sign /s/unsigned.dll", "publish"}},
 		{"missing source is left alone", refresherFixture{lineVersion: "1 old", sourceGone: true}, runner.SourceMissing, nil, []string{}},
 		{"signing failure discards the copy", refresherFixture{lineVersion: "1 old", signFailure: signingBroke}, runner.Outdated, signingBroke, []string{"sign /s/unsigned.dll", "discard"}},
 		{"busy runner defers the swap", refresherFixture{lineVersion: "1 old", busy: true}, runner.Outdated, application.ErrRunnerStillBusy, []string{"sign /s/unsigned.dll", "discard"}},
