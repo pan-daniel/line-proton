@@ -44,7 +44,19 @@ func (catalog Catalog) Find(name string) (runner.Installed, error) {
 	if err != nil {
 		return runner.Absent(), err
 	}
-	return installedFrom(name, string(raw))
+	build, err := catalog.buildOf(name)
+	if err != nil {
+		return runner.Absent(), err
+	}
+	return installedFrom(name, string(raw), build)
+}
+
+func (catalog Catalog) buildOf(name string) (runner.Build, error) {
+	raw, err := os.ReadFile(filepath.Join(catalog.directory, name, runner.BuildRecordName))
+	if errors.Is(err, fs.ErrNotExist) {
+		return runner.Build{}, nil
+	}
+	return runner.ParseBuild(string(raw)), err
 }
 
 func (catalog Catalog) Remove(name string) error {
@@ -60,7 +72,7 @@ func (catalog Catalog) runnerNamed(name string) []runner.Runner {
 	return []runner.Runner{found}
 }
 
-func installedFrom(name, raw string) (runner.Installed, error) {
+func installedFrom(name, raw string, build runner.Build) (runner.Installed, error) {
 	version, err := runner.ParseVersion(raw)
 	if err != nil {
 		return runner.Absent(), err
@@ -69,5 +81,5 @@ func installedFrom(name, raw string) (runner.Installed, error) {
 	if err != nil {
 		return runner.Absent(), err
 	}
-	return runner.Present(found), nil
+	return runner.Present(found.BuiltAs(build)), nil
 }

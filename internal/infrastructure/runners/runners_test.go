@@ -2,6 +2,7 @@ package runners_test
 
 import (
 	"bytes"
+	"encoding/hex"
 	"errors"
 	"log/slog"
 	"os"
@@ -162,6 +163,50 @@ func TestFailedPublishKeepsTheOldRunner(test *testing.T) {
 	}
 	if got := lineRunnerVersion(test, bench); got != "1 old" {
 		test.Errorf("Proton-LINE version = %q, want the old one", got)
+	}
+}
+
+func colorEnumeratorSample(test *testing.T) string {
+	test.Helper()
+	sample, err := hex.DecodeString("5556534883ec30488d6c24304889cb4889d6" +
+		"f605878b040008751d" +
+		"8b432c85c074464883c32031c048891e4883c4305b5e5dc3" +
+		"0f1f44000048895424284c8d0d40b404004c8d054567050048894c2420488d15498b0400b903000000e88f690400ebb8" +
+		"0f1f44000031dbb89f130780ebb790909090")
+	if err != nil {
+		test.Fatal(err)
+	}
+	return string(sample)
+}
+
+func TestStagingRecordsWhetherColorEmojiWerePatched(test *testing.T) {
+	examples := []struct {
+		name        string
+		dwrite      string
+		want        runner.Build
+		wantWarning bool
+	}{
+		{"known dwrite.dll", colorEnumeratorSample(test), runner.CurrentBuild(true), false},
+		{"unknown dwrite.dll", "another build", runner.CurrentBuild(false), true},
+	}
+	for _, example := range examples {
+		test.Run(example.name, func(test *testing.T) {
+			bench := newWorkbench(test)
+			source := fakeRunner(test, bench.runners, "Proton-GE Latest", "1 ge")
+			writeFile(test, filepath.Join(source, "files/lib/wine/x86_64-windows/dwrite.dll"), example.dwrite)
+			var logs bytes.Buffer
+			if err := stageLoggedFrom(test, bench, "Proton-GE Latest", slog.New(slog.NewTextHandler(&logs, nil))).Publish(); err != nil {
+				test.Fatal(err)
+			}
+			line, err := runners.NewCatalog(bench.runners).Find(runner.LineRunnerName)
+			published, _ := line.Runner()
+			if err != nil || published.Build() != example.want {
+				test.Errorf("Build = %q, %v; want %q", published.Build(), err, example.want)
+			}
+			if warned := strings.Contains(logs.String(), "level=WARN"); warned != example.wantWarning {
+				test.Errorf("logs = %q, want warning %v", logs.String(), example.wantWarning)
+			}
+		})
 	}
 }
 
